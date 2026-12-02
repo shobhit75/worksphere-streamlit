@@ -1,0 +1,1 @@
+"""WorkSphere local application package."""
