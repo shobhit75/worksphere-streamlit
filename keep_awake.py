@@ -12,11 +12,15 @@ with sync_playwright() as p:
     app = page.frame_locator('iframe[src*="/~/+/"]').locator('[data-testid="stApp"]')
 
     # Wait until either the sleep screen or the running app appears
-    wake.or_(app).first.wait_for(timeout=90_000)
-
-    if wake.is_visible():
-        print("App was asleep, waking it")
-        wake.click()
+    # (Playwright can't combine a frame locator with or_(), so poll both)
+    for _ in range(90):
+        if wake.is_visible():
+            print("App was asleep, waking it")
+            wake.click()
+            break
+        if app.is_visible():
+            break
+        page.wait_for_timeout(1_000)
 
     app.wait_for(timeout=300_000)
     page.wait_for_timeout(30_000)  # stay long enough to count as a visit
