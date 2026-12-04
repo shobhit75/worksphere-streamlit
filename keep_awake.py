@@ -1,0 +1,24 @@
+import re
+from playwright.sync_api import sync_playwright
+
+URL = "https://worksphere-app-lwrm2nuthbtyxchfuasgmg.streamlit.app/"
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page()
+    page.goto(URL, wait_until="domcontentloaded", timeout=90_000)
+
+    wake = page.get_by_role("button", name=re.compile("get this app back up", re.I))
+    app = page.frame_locator('iframe[src*="/~/+/"]').locator('[data-testid="stApp"]')
+
+    # Wait until either the sleep screen or the running app appears
+    wake.or_(app).first.wait_for(timeout=90_000)
+
+    if wake.is_visible():
+        print("App was asleep, waking it")
+        wake.click()
+
+    app.wait_for(timeout=300_000)
+    page.wait_for_timeout(30_000)  # stay long enough to count as a visit
+    print("App is awake")
+    browser.close()
